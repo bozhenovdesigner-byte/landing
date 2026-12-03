@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10251d">
+  <title>Обратный отсчёт — после праздников</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #081713;
+      --panel: #12251f;
+      --panel-2: #1c362b;
+      --text: #fff8eb;
+      --muted: #b8b09d;
+      --orange: #eb7058;
+      --orange-hot: #ffd27b;
+      --green: #70dda0;
+      --line: rgba(255,226,172,.16);
+    }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; margin: 0; }
+    body {
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: 14px;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(45,139,91,.24), transparent 34%),
+        radial-gradient(circle at 88% 16%, rgba(194,55,67,.20), transparent 31%),
+        radial-gradient(circle at 52% 100%, rgba(234,177,76,.10), transparent 34%),
+        linear-gradient(145deg, #071510, #163126 58%, #0b1c17);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .card {
+      position: relative;
+      isolation: isolate;
+      width: min(94vw, 760px);
+      aspect-ratio: 1 / 1;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: clamp(24px, 5.7vw, 58px);
+      border: 1px solid rgba(255,225,171,.19);
+      border-radius: clamp(22px, 3.8vw, 38px);
+      background:
+        radial-gradient(circle at 100% 0%, rgba(194,55,67,.18), transparent 30%),
+        radial-gradient(circle at 0% 100%, rgba(43,133,91,.13), transparent 34%),
+        linear-gradient(155deg, rgba(31,53,41,.99), rgba(13,32,25,.99));
+      box-shadow: 0 30px 80px rgba(0,0,0,.44), 0 24px 54px rgba(214,64,69,.16), 0 42px 95px rgba(245,179,77,.10), inset 0 1px 0 rgba(255,255,255,.07);
+      animation: card-glow 4.6s ease-in-out infinite;
+    }
+    .card::before, .card::after {
+      content: ""; position: absolute; z-index: -1; pointer-events: none;
+      border: 1px solid rgba(255,218,158,.08); border-radius: 50%;
+    }
+    .card::before { width: 76%; aspect-ratio: 1; right: -34%; top: -34%; }
+    .card::after { width: 58%; aspect-ratio: 1; left: -31%; bottom: -34%; }
+    .topline {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      margin-bottom: clamp(20px, 3.6vw, 34px);
+      color: #d3c49f; font-size: clamp(9px, 1.45vw, 12px);
+      font-weight: 800; letter-spacing: .15em; text-transform: uppercase;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 9px; }
+    .brand-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 12px rgba(255,154,61,.8); }
+    .year { color: #a99a78; white-space: nowrap; }
+    h1 {
+      margin: 0; max-width: 650px; font-size: clamp(28px, 6.3vw, 61px);
+      line-height: .99; letter-spacing: -.055em; font-weight: 850;
+    }
+    h1 em { color: var(--orange-hot); font-style: normal; }
+    .intro {
+      margin: clamp(12px, 2vw, 18px) 0 clamp(20px, 3.7vw, 34px);
+      color: #cbc3ad; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.42;
+    }
+    .status-panel {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+      margin-bottom: clamp(22px, 3.8vw, 34px);
+    }
+    .status {
+      min-width: 0; display: flex; align-items: center; gap: 11px;
+      padding: clamp(11px, 2vw, 16px) clamp(12px, 2.2vw, 19px);
+      border: 1px solid var(--line); border-radius: 15px;
+      background: rgba(5,16,11,.34);
+      transition: border-color .35s ease, background .35s ease, box-shadow .35s ease;
+    }
+    .bulb {
+      flex: 0 0 auto; width: clamp(17px, 3vw, 23px); height: clamp(17px, 3vw, 23px);
+      border-radius: 50%; background: #39475b;
+      border: 2px solid rgba(255,255,255,.12);
+      box-shadow: inset 0 2px 4px rgba(0,0,0,.45);
+      transition: background .35s ease, box-shadow .35s ease;
+    }
+    .status-label { display: block; font-size: clamp(11px, 1.8vw, 15px); line-height: 1.12; font-weight: 780; letter-spacing: -.02em; }
+    .status-caption { display: block; margin-top: 4px; color: #a99e83; font-size: clamp(9px, 1.45vw, 11px); }
+    .status.active.work { border-color: rgba(255,191,112,.42); background: rgba(190,64,56,.12); box-shadow: 0 0 22px rgba(229,105,76,.11); }
+    .status.active.work .bulb { background: var(--orange); border-color: #ffe0ad; box-shadow: 0 0 7px 2px rgba(255,133,91,.52), 0 0 21px rgba(239,105,76,.62), inset 0 1px 2px rgba(255,255,255,.48); }
+    .status.active.holiday { border-color: rgba(112,221,160,.48); background: rgba(43,151,94,.13); box-shadow: 0 0 24px rgba(60,220,145,.12); }
+    .status.active.holiday .bulb { background: var(--green); border-color: #c5ffe1; box-shadow: 0 0 7px 2px rgba(99,227,161,.45), 0 0 22px rgba(99,227,161,.58), inset 0 1px 2px rgba(255,255,255,.48); }
+    .count-label {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+      margin-bottom: 11px; color: #f0e5cd; font-size: clamp(10px, 1.65vw, 13px);
+      font-weight: 820; letter-spacing: .09em; text-transform: uppercase;
+    }
+    .count-label small { color: #b6a681; font-size: .86em; letter-spacing: .06em; white-space: nowrap; }
+    .timer { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(6px, 1.5vw, 12px); }
+    .unit {
+      min-width: 0; padding: clamp(10px, 2vw, 16px) 5px clamp(8px, 1.5vw, 12px);
+      text-align: center; border: 1px solid rgba(255,220,157,.15); border-radius: 13px;
+      background: linear-gradient(180deg, rgba(255,205,121,.09), rgba(9,39,26,.28));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.055), 0 5px 16px rgba(0,0,0,.16);
+    }
+    .number {
+      display: block; font-size: clamp(27px, 6.3vw, 58px); line-height: .96;
+      font-weight: 880; letter-spacing: -.055em; font-variant-numeric: tabular-nums;
+      color: #fff5dc; text-shadow: 0 0 22px rgba(255,196,106,.18);
+    }
+    .unit-name { display: block; margin-top: 8px; color: #c1b38f; font-size: clamp(8px, 1.3vw, 11px); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    .urgency {
+      display: flex; align-items: center; gap: 9px; margin-top: 12px;
+      color: var(--orange-hot); font-size: clamp(10px, 1.55vw, 12px); font-weight: 760;
+    }
+    .urgency::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px currentColor; }
+    .card.done .urgency { color: var(--green); }
+    .card.done .urgency::before { animation: pulse 1.6s infinite; }
+    @keyframes pulse { 50% { opacity: .35; } }
+    @keyframes card-glow {
+      0%, 100% {
+        box-shadow: 0 30px 80px rgba(0,0,0,.44), 0 24px 54px rgba(214,64,69,.14), 0 42px 95px rgba(245,179,77,.09), inset 0 1px 0 rgba(255,255,255,.07);
+      }
+      50% {
+        box-shadow: 0 30px 80px rgba(0,0,0,.44), 0 28px 68px rgba(214,64,69,.24), 0 48px 112px rgba(245,179,77,.16), inset 0 1px 0 rgba(255,255,255,.07);
+      }
+    }
+    .footer {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      margin-top: clamp(20px, 3.7vw, 34px); padding-top: 14px;
+      border-top: 1px solid rgba(255,220,157,.14); color: #a99d82;
+      font-size: clamp(8px, 1.3vw, 10px); font-weight: 750; letter-spacing: .1em; text-transform: uppercase;
+    }
+    .footer strong { color: #f1dfb8; }
+    @media (max-width: 440px) {
+      body { padding: 8px; }
+      .card { width: min(97vw, 520px); padding: 23px 19px; border-radius: 22px; }
+      .topline { margin-bottom: 22px; letter-spacing: .09em; }
+      .status-panel { gap: 7px; }
+      .status { padding: 10px 9px; gap: 8px; border-radius: 12px; }
+      .status-label { font-size: 11px; }
+      .status-caption { font-size: 8px; }
+      .unit { border-radius: 10px; }
+      .number { font-size: clamp(26px, 8vw, 38px); }
+      .footer { margin-top: 19px; }
+    }
+    @media (max-width: 350px) {
+      .status-panel { grid-template-columns: 1fr; }
+      .card { aspect-ratio: auto; min-height: 94svh; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <main class="card" id="card" aria-label="Обратный отсчёт до режима после праздников">
+    <div class="topline">
+      <span class="brand"><i class="brand-dot"></i>Система управления энтузиазмом</span>
+      <span class="year">2026 / 2027</span>
+    </div>
+
+    <h1>Переходим в режим<br><em>«После праздников»</em></h1>
+    <p class="intro" id="intro">Автоматическая активация запланирована. До переключения сохраняем видимость рабочей активности.</p>
+
+    <section class="status-panel" aria-label="Текущий статус">
+      <div class="status active work" id="workStatus">
+        <span class="bulb" aria-hidden="true"></span>
+        <span><span class="status-label">Рабочий режим</span><span class="status-caption" id="workCaption">Активен до 26.12</span></span>
+      </div>
+      <div class="status" id="holidayStatus">
+        <span class="bulb" aria-hidden="true"></span>
+        <span><span class="status-label">После праздников</span><span class="status-caption" id="holidayCaption">Ожидание запуска</span></span>
+      </div>
+    </section>
+
+    <section aria-label="Обратный отсчёт">
+      <div class="count-label"><span id="countTitle">До смены режима осталось</span><small>СТАРТ 26.12.2026 · 00:00</small></div>
+      <div class="timer" id="timer" role="timer" aria-live="off">
+        <div class="unit"><span class="number" id="days">00</span><span class="unit-name">дней</span></div>
+        <div class="unit"><span class="number" id="hours">00</span><span class="unit-name">часов</span></div>
+        <div class="unit"><span class="number" id="minutes">00</span><span class="unit-name">минут</span></div>
+        <div class="unit"><span class="number" id="seconds">00</span><span class="unit-name">секунд</span></div>
+      </div>
+      <div class="urgency" id="urgency">Успейте закрыть срочные вопросы. Или сделайте вид.</div>
+    </section>
+
+    <div class="footer"><span>Автоматическое переключение</span><strong id="footerStatus">НЕ ТРОГАТЬ ДО 26.12</strong></div>
+  </main>
+
+  <script>
+    (() => {
+      // 26 декабря 2026 года, 00:00 по локальному времени устройства.
+      const activation = new Date(2026, 11, 26, 0, 0, 0, 0).getTime();
+      const $ = (id) => document.getElementById(id);
+      const pad = (value) => String(value).padStart(2, '0');
+
+      function update() {
+        const remaining = activation - Date.now();
+        const isActive = remaining <= 0;
+        $('card').classList.toggle('done', isActive);
+        $('workStatus').classList.toggle('active', !isActive);
+        $('holidayStatus').classList.toggle('active', isActive);
+
+        if (isActive) {
+          $('days').textContent = '00';
+          $('hours').textContent = '00';
+          $('minutes').textContent = '00';
+          $('seconds').textContent = '00';
+          $('countTitle').textContent = 'Новый режим запущен';
+          $('intro').textContent = 'Переключение завершено. Все срочные вопросы успешно перенесены на потом.';
+          $('workCaption').textContent = 'Сеанс завершён';
+          $('holidayCaption').textContent = 'Режим активирован';
+          $('urgency').textContent = 'Можно выдохнуть. Или хотя бы сделать вид.';
+          $('footerStatus').textContent = 'РЕЖИМ АКТИВЕН';
+          $('footerStatus').style.color = 'var(--green)';
+          return;
+        }
+
+        const totalSeconds = Math.floor(remaining / 1000);
+        const days = Math.floor(totalSeconds / 86400);
+        const hours = Math.floor((totalSeconds % 86400) / 3600);
+        const minutes = Math.floor((totalSeconds % 3600) / 60);
+        const seconds = totalSeconds % 60;
+        $('days').textContent = String(days).padStart(2, '0');
+        $('hours').textContent = pad(hours);
+        $('minutes').textContent = pad(minutes);
+        $('seconds').textContent = pad(seconds);
+      }
+
+      update();
+      setInterval(update, 250);
+    })();
+  </script>
+</body>
+</html>
