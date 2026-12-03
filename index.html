@@ -142,6 +142,41 @@
       font-size: clamp(8px, 1.3vw, 10px); font-weight: 750; letter-spacing: .1em; text-transform: uppercase;
     }
     .footer strong { color: #f1dfb8; }
+    /* Праздничный режим включается только после наступления времени X. */
+    body.celebration {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(80,255,164,.34), transparent 35%),
+        radial-gradient(circle at 88% 16%, rgba(255,73,91,.34), transparent 34%),
+        radial-gradient(circle at 52% 100%, rgba(255,207,91,.28), transparent 38%),
+        linear-gradient(145deg, #102d20, #24543a 52%, #321b27);
+      transition: background 1.2s ease;
+    }
+    body.celebration .card {
+      border-color: rgba(255,218,133,.62);
+      background:
+        radial-gradient(circle at 100% 0%, rgba(255,83,100,.28), transparent 34%),
+        radial-gradient(circle at 0% 100%, rgba(71,220,139,.24), transparent 38%),
+        linear-gradient(155deg, rgba(47,83,55,.99), rgba(24,54,39,.99));
+      box-shadow: 0 30px 90px rgba(0,0,0,.38), 0 0 48px rgba(255,195,82,.24), 0 0 100px rgba(71,220,139,.17), inset 0 1px 0 rgba(255,255,255,.16);
+      animation: celebration-glow 2.8s ease-in-out infinite;
+    }
+    body.celebration .topline,
+    body.celebration .count-label,
+    body.celebration .footer { color: #ffe6ad; }
+    body.celebration h1 em { color: #ffdf83; text-shadow: 0 0 25px rgba(255,203,91,.35); }
+    body.celebration .number { color: #fff9e8; text-shadow: 0 0 26px rgba(255,211,113,.38); }
+    body.celebration .unit { border-color: rgba(255,221,145,.32); background: linear-gradient(180deg, rgba(255,218,128,.16), rgba(17,66,39,.34)); }
+    body.celebration .status.active.holiday { border-color: rgba(255,222,137,.78); background: rgba(66,183,112,.25); box-shadow: 0 0 32px rgba(255,210,111,.22); }
+    body.celebration .status.active.holiday .bulb { background: #ffe17d; border-color: #fff5c9; box-shadow: 0 0 10px 4px rgba(255,225,125,.65), 0 0 30px rgba(255,202,79,.85); }
+    body.celebration .brand-dot { background: #ffe17d; box-shadow: 0 0 15px rgba(255,225,125,.95); }
+    #fireworks {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      z-index: 20; pointer-events: none;
+    }
+    @keyframes celebration-glow {
+      0%, 100% { box-shadow: 0 30px 90px rgba(0,0,0,.38), 0 0 42px rgba(255,195,82,.20), 0 0 82px rgba(71,220,139,.14), inset 0 1px 0 rgba(255,255,255,.16); }
+      50% { box-shadow: 0 30px 90px rgba(0,0,0,.34), 0 0 64px rgba(255,195,82,.36), 0 0 112px rgba(71,220,139,.25), inset 0 1px 0 rgba(255,255,255,.2); }
+    }
     @media (max-width: 440px) {
       body { padding: 8px; }
       .card { width: min(97vw, 520px); padding: 23px 19px; border-radius: 22px; }
@@ -162,6 +197,7 @@
   </style>
 </head>
 <body>
+  <canvas id="fireworks" aria-hidden="true"></canvas>
   <main class="card" id="card" aria-label="Обратный отсчёт до режима после праздников">
     <div class="topline">
       <span class="brand"><i class="brand-dot"></i>Система управления энтузиазмом</span>
@@ -202,10 +238,67 @@
       const activation = new Date(2026, 11, 26, 0, 0, 0, 0).getTime();
       const $ = (id) => document.getElementById(id);
       const pad = (value) => String(value).padStart(2, '0');
+      let fireworksStarted = false;
+
+      function launchFireworks() {
+        if (fireworksStarted || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        fireworksStarted = true;
+        const canvas = $('fireworks');
+        const ctx = canvas.getContext('2d');
+        const resize = () => {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.floor(window.innerWidth * dpr);
+          canvas.height = Math.floor(window.innerHeight * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        };
+        resize();
+        window.addEventListener('resize', resize, { passive: true });
+        const colors = ['#ffe17d', '#ff6b70', '#75f0ad', '#8bd8ff', '#ffad65', '#f7a8ff'];
+        const particles = [];
+        const bursts = [
+          [innerWidth * .22, innerHeight * .28],
+          [innerWidth * .78, innerHeight * .24],
+          [innerWidth * .50, innerHeight * .17],
+          [innerWidth * .36, innerHeight * .43],
+          [innerWidth * .68, innerHeight * .42]
+        ];
+        bursts.forEach(([x, y], burstIndex) => {
+          const count = burstIndex === 2 ? 90 : 62;
+          for (let i = 0; i < count; i++) {
+            const angle = Math.PI * 2 * i / count;
+            const speed = 1.3 + Math.random() * 4.1;
+            particles.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+              life: 75 + Math.random() * 35, maxLife: 110, size: 1.5 + Math.random() * 2.2,
+              color: colors[(i + burstIndex) % colors.length] });
+          }
+        });
+        const start = performance.now();
+        function frame(now) {
+          const elapsed = now - start;
+          ctx.clearRect(0, 0, innerWidth, innerHeight);
+          for (const p of particles) {
+            if (p.life <= 0) continue;
+            p.x += p.vx; p.y += p.vy; p.vy += .035; p.vx *= .992; p.vy *= .992; p.life--;
+            ctx.globalAlpha = Math.min(1, p.life / 24);
+            ctx.fillStyle = p.color;
+            ctx.shadowBlur = 12; ctx.shadowColor = p.color;
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+          if (elapsed < 4300 && particles.some(p => p.life > 0)) requestAnimationFrame(frame);
+          else { ctx.clearRect(0, 0, innerWidth, innerHeight); window.removeEventListener('resize', resize); }
+        }
+        requestAnimationFrame(frame);
+      }
 
       function update() {
         const remaining = activation - Date.now();
         const isActive = remaining <= 0;
+        document.body.classList.toggle('celebration', isActive);
+        if (isActive) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#24543a');
+          launchFireworks();
+        }
         $('card').classList.toggle('done', isActive);
         $('workStatus').classList.toggle('active', !isActive);
         $('holidayStatus').classList.toggle('active', isActive);
